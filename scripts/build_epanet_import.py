@@ -9,7 +9,9 @@ handle_existing_content=2 ("Update existing content"):
     3  align         scripts/fix_news_image_alignment.py (JSON mode, with the
                      resolveuid fix applied in-process)
                                                      -> epanet-transformed-fixed.json
-    4  teasers       scripts/build_teaser_grid.py    -> epanet-transformed-fixed-teasers.json
+    4  members       scripts/build_member_links.py    -> epanet-transformed-member-links.json
+                     member table -> one Link per member (title, remoteUrl,
+                     lead image) as children of the page, plus one listing block
     5  combine       front-page blocks -> Subsite item (first), front-page dropped;
                      review_state restored from the export; listing path
                      criteria made site paths
@@ -401,7 +403,7 @@ def main() -> int:
 
     transformed = out / "epanet-transformed.json"
     fixed = out / "epanet-transformed-fixed.json"
-    teasers = out / "epanet-transformed-fixed-teasers.json"
+    members = out / "epanet-transformed-member-links.json"
     result = out / "epanet-import.json"
 
     try:
@@ -418,10 +420,12 @@ def main() -> int:
             fixed = transformed
         else:
             align_images(transformed, fixed)
-        run_script("4/7 build the member teaser grid", "build_teaser_grid.py",
-                   "--input", fixed, "--output", teasers)
+        run_script("4/7 build member Links and the listing block",
+                   "build_member_links.py",
+                   "--input", fixed, "--output", members,
+                   "--target-root", root)
 
-        items = combine(load(teasers), root, parent_uid)
+        items = combine(load(members), root, parent_uid)
         restore_review_state(items, load(source))
         fix_listing_paths(items, root)
         clean_slate(items)

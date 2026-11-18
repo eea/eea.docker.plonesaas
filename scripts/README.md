@@ -83,7 +83,7 @@ Output directory:
 | `VALIDATION_REPORT.md` | step 1 |
 | `epanet-transformed.json`, `collections.json`, `TRANSFORM_REPORT.md` | step 2 |
 | `epanet-transformed-fixed.json` | step 3 |
-| `epanet-transformed-fixed-teasers.json` | step 4 |
+| `epanet-transformed-member-links.json` | step 4 |
 | **`epanet-import.json`** | steps 5–7, **the file to import** |
 | `epanet-import-chunks/` | `--split` only |
 
@@ -150,17 +150,39 @@ python3 scripts/fix_news_image_alignment.py \
 
 Drop `--dry-run` to write.
 
-### 4. `build_teaser_grid.py` — member logos on `/our-group`
+### 4. `build_member_links.py` — members on `/our-group`
 
-Replaces the member logo table with a `group` of 4-column `teaserGrid` blocks
-(image, agency name, agency link).
+Replaces the member logo table with one **Link** per member, as children of the
+page (title = country, `remoteUrl` = agency site, logo = lead image), and the
+table block with one **listing** block listing those Links by title A–Z as
+image-on-bottom cards in a four-column Gallery grid.
+
+Editors then add a country by adding a Link under the page; it appears in
+alphabetical order without touching blocks. The look stays the same because
+the listing uses the same `UniversalCard` templates as the teaser cards, and
+the theme's `UniversalLink` sends anonymous visitors straight to the Link's
+`remoteUrl`.
 
 ```bash
-python3 scripts/build_teaser_grid.py \
+python3 scripts/build_member_links.py \
     --input fresh-test/epanet-transformed-fixed.json \
-    --output fresh-test/epanet-transformed-fixed-teasers.json
-# options: --page /en/epanet/our-group, --dry-run, --verbose
+    --output fresh-test/epanet-transformed-member-links.json
+# options: --page /en/epanet/our-group, --target-root, --dry-run, --verbose
 ```
+
+To patch an **existing** site with only the Links (the page's block is added
+by hand there), also write the Links alone and import them at the page:
+
+```bash
+python3 scripts/build_member_links.py \
+    --input fresh-test/epanet-transformed-fixed.json \
+    --target-root https://demo-www.eea.europa.eu/en/epanet \
+    --links-only-out content-exports/member-links.json
+# POST <subsite>/our-group/@@import_content, handle_existing_content=2
+```
+
+`build_teaser_grid.py` remains in the repository for the earlier
+`teaserGrid` approach but is no longer part of the pipeline.
 
 ### 5. `split_transformed_json.py` — split a large file (optional)
 
