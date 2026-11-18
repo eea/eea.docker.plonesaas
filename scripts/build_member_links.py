@@ -227,6 +227,7 @@ def build_link(
         "id": slug,
         "title": entry["title"],
         "remoteUrl": entry["external"],
+        "exclude_from_nav": True,
         "review_state": "published",
         "language": "en",
         "parent": {"@id": page_id, "@type": "Document"},
