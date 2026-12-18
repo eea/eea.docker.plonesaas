@@ -7,7 +7,7 @@ pipeline {
   environment {
     GIT_NAME = "eea.docker.plonesaas"
     IMAGE_NAME = "eeacms/plonesaas"
-    // devel image built from devel/ and pushed with the same tag; empty: none
+    // devel image built from devel/ and pushed as :latest on master; empty: none
     DEVEL_IMAGE = 'eeacms/plonesaas-devel'
     // seconds to wait for Plone to start before the first request
     START_WAIT = '45'
@@ -43,11 +43,11 @@ pipeline {
               sh '''docker tag ${IMAGE_NAME}:${TAG} ${IMAGE_NAME}:${PUSH_TAG}'''
               docker.withRegistry('', 'eeajenkins') {
                 docker.image("${IMAGE_NAME}:${pushTag}").push()
-                if (env.DEVEL_IMAGE) {
-                  // devel/Dockerfile builds FROM ${IMAGE_NAME}:<release>; on a tag build that is
-                  // the image just built (the release commit bumps it), used from the local store
-                  sh '''docker build -t ${DEVEL_IMAGE}:${PUSH_TAG} devel/'''
-                  docker.image("${DEVEL_IMAGE}:${pushTag}").push()
+                if (pushTag == 'latest' && env.DEVEL_IMAGE) {
+                  // devel/Dockerfile builds FROM ${IMAGE_NAME}:latest: the image just built and
+                  // tested, used from the local image store (no pull)
+                  sh '''docker build -t ${DEVEL_IMAGE}:latest devel/'''
+                  docker.image("${DEVEL_IMAGE}:latest").push()
                 }
               }
             }
@@ -58,8 +58,8 @@ pipeline {
             sh script: '''docker rmi ${IMAGE_NAME}:${TAG}''', returnStatus: true
             if (pushTag) {
               sh script: '''docker rmi ${IMAGE_NAME}:${PUSH_TAG}''', returnStatus: true
-              if (env.DEVEL_IMAGE) {
-                sh script: '''docker rmi ${DEVEL_IMAGE}:${PUSH_TAG}''', returnStatus: true
+              if (pushTag == 'latest' && env.DEVEL_IMAGE) {
+                sh script: '''docker rmi ${DEVEL_IMAGE}:latest''', returnStatus: true
               }
             }
           }
@@ -72,8 +72,8 @@ pipeline {
         buildingTag()
       }
       steps {
-        withCredentials([string(credentialsId: 'eea-jenkins-token', variable: 'GITHUB_TOKEN'), string(credentialsId: 'plonesaas-devel-trigger', variable: 'TRIGGER_URL'), string(credentialsId: 'plonesaas-trigger', variable: 'TRIGGER_MAIN_URL'),usernamePassword(credentialsId: 'jekinsdockerhub', usernameVariable: 'DOCKERHUB_USER', passwordVariable: 'DOCKERHUB_PASS')]) { //betterleaks:allow
-          sh '''docker pull eeacms/gitflow; docker run -i --rm --name="$BUILD_TAG-plonesaas" -e GIT_BRANCH="$BRANCH_NAME" -e GIT_NAME="$GIT_NAME" -e GIT_TOKEN="$GITHUB_TOKEN" -e TRIGGER_MAIN_URL="$TRIGGER_MAIN_URL" -e DOCKERHUB_USER="$DOCKERHUB_USER" -e DOCKERHUB_PASS="$DOCKERHUB_PASS" -e DOCKERHUB_REPO="$IMAGE_NAME" -e DEPENDENT_DOCKERFILE_URL="devel/Dockerfile"  -e TRIGGER_RELEASE="$DEVEL_IMAGE;$TRIGGER_URL" -e GITFLOW_BEHAVIOR="RUN_ON_TAG" eeacms/gitflow'''
+        withCredentials([string(credentialsId: 'eea-jenkins-token', variable: 'GITHUB_TOKEN'), string(credentialsId: 'plonesaas-trigger', variable: 'TRIGGER_MAIN_URL'),usernamePassword(credentialsId: 'jekinsdockerhub', usernameVariable: 'DOCKERHUB_USER', passwordVariable: 'DOCKERHUB_PASS')]) { //betterleaks:allow
+          sh '''docker pull eeacms/gitflow; docker run -i --rm --name="$BUILD_TAG-plonesaas" -e GIT_BRANCH="$BRANCH_NAME" -e GIT_NAME="$GIT_NAME" -e GIT_TOKEN="$GITHUB_TOKEN" -e TRIGGER_MAIN_URL="$TRIGGER_MAIN_URL" -e DOCKERHUB_USER="$DOCKERHUB_USER" -e DOCKERHUB_PASS="$DOCKERHUB_PASS" -e DOCKERHUB_REPO="$IMAGE_NAME" -e DEPENDENT_DOCKERFILE_URL="" -e GITFLOW_BEHAVIOR="RUN_ON_TAG" eeacms/gitflow'''
         }
       }
     }

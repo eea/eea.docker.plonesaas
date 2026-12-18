@@ -1,4 +1,4 @@
-FROM eeacms/plonesaas:5.2.13-44
+FROM eeacms/plonesaas:latest
 
 COPY docker-setup.sh /
 RUN /docker-setup.sh
