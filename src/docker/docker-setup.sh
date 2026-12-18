@@ -56,6 +56,11 @@ rm -rf /var/lib/apt/lists/*
 rm -rf /plone/buildout-cache/downloads/*
 rm -rf /tmp/*
 
+# eea.ldapadmin writes its logs to LDAP_DISK_STORAGE (var/ldapdump) at startup, but only
+# creates the directory when the countries download from cr.eionet.europa.eu succeeds;
+# without it Zope fails to start when that site is unreachable.
+mkdir -p /plone/instance/var/ldapdump
+
 echo "========================================================================="
 echo "Fixing permissions..."
 echo "========================================================================="
