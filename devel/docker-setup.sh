@@ -21,6 +21,8 @@ apt-get install -y --no-install-recommends $runDeps
 echo "========================================================================="
 echo "Running buildout -c develop.cfg"
 echo "========================================================================="
+# the checkouts in src/ belong to the plone user; git (run as root) refuses them otherwise
+git config --global --add safe.directory '*'
 
 buildout -c develop.cfg
 
@@ -38,4 +40,3 @@ echo "========================================================================="
 find /data  -not -user plone -exec chown plone:plone {} \+
 find /plone -not -user plone -exec chown plone:plone {} \+
 
-git config --global --add safe.directory '*'
